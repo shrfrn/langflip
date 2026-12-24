@@ -149,6 +149,24 @@ final class Harness: NSObject, NSApplicationDelegate {
         pressHotkey()
         expect("hello", "Hebrew to English")
 
+        select("he")
+        setText("")
+        for key in 0..<50 where key != 36 && key != 48 { press(CGKeyCode(key), flags: .maskShift) }
+        usleep(300_000)
+        print("DIAG shifted keys in Hebrew: \(DispatchQueue.main.sync { textView.string }.debugDescription)")
+        for prefix in ["", "keep "] {
+            select("he")
+            setText(prefix)
+            press(CGKeyCode(kVK_ANSI_H), flags: .maskShift)
+            usleep(300_000)
+            print("DIAG after Shift+H: \(DispatchQueue.main.sync { textView.string }.debugDescription)")
+            [kVK_ANSI_E, kVK_ANSI_L, kVK_ANSI_L, kVK_ANSI_O].forEach { press(CGKeyCode($0)) }
+            usleep(300_000)
+            print("DIAG typed: \(DispatchQueue.main.sync { textView.string }.debugDescription)")
+            pressHotkey()
+            expect(prefix + "Hello", "capitalized word typed in Hebrew after \"\(prefix)\"")
+        }
+
         select("en")
         setText("keep ")
         shalomKeys.forEach { press($0) }
