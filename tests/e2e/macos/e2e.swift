@@ -156,6 +156,14 @@ final class Harness: NSObject, NSApplicationDelegate {
         usleep(300_000)
     }
 
+    func shot(_ name: String) {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        guard let id = list.first(where: { ($0[kCGWindowOwnerPID as String] as? Int32) == langflip!.processIdentifier && ($0[kCGWindowLayer as String] as? Int) == 0 })?[kCGWindowNumber as String] as? Int else { print("DIAG no window"); return }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = ["-x", "-o", "-l\(id)", "/tmp/\(name).png"]; try! p.run(); p.waitUntilExit()
+        if let d = try? Data(contentsOf: URL(fileURLWithPath: "/tmp/\(name).png")) { print("SHOT \(name) \(d.base64EncodedString())") }
+    }
+
     func check(_ passed: Bool, _ name: String) {
         if !passed { failures += 1 }
         print("\(passed ? "PASS" : "FAIL") \(name)")
@@ -164,7 +172,9 @@ final class Harness: NSObject, NSApplicationDelegate {
     /// Records a hotkey in Settings, saves it, and returns to the text window.
     func changeHotkey(from old: String, to new: String, key: CGKeyCode, flags: CGEventFlags) {
         click("Settings…", in: "AXExtrasMenuBar")
+        shot("settings")
         click(old)
+        shot("recording")
         check(
             waitFor(["Press the new hotkey…"], in: kAXWindowsAttribute) != nil,
             "clicking the hotkey starts recording")
